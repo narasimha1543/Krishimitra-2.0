@@ -116,11 +116,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+/**
+ * TanStack Start keeps request-scoped data in an AsyncLocalStorage created at
+ * import time by @tanstack/start-storage-context. That module is reachable from
+ * browser code (src/start.ts registers client middlewares), and in the browser
+ * `node:async_hooks` is stubbed out — so `new AsyncLocalStorage()` throws and
+ * every `ssr: false` route (dashboard, talk, all farming modules) renders blank:
+ *
+ *   TypeError: import_browser_external_node_async_hooks.AsyncLocalStorage is not a constructor
+ *
+ * The storage module reuses `globalThis[Symbol.for(...)]` when it is already
+ * set, so seeding a no-op store here — before any module script runs — skips
+ * the constructor entirely. Client code never reads this store; the server
+ * still gets a real AsyncLocalStorage.
+ */
+const START_STORAGE_SEED = `(function(){var k=Symbol.for("tanstack-start:start-storage-context");if(!globalThis[k])globalThis[k]={run:function(_s,fn){return fn()},getStore:function(){return undefined}};})()`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: START_STORAGE_SEED }} />
       </head>
       <body>
         {children}
