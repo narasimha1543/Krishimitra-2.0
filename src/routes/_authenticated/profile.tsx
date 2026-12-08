@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { LANGUAGES, useI18n, type LanguageCode } from "@/lib/i18n";
 import { CROPS, SEASONS, SOIL_TYPES, WATER_LEVELS, cropOptionLabel } from "@/lib/agri/crops";
 import { normalizeCropId } from "@/lib/agri/crop-id";
+import { friendlyError } from "@/lib/errors";
 import {
   addFarm,
   addHistory,
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 });
 
 function Page() {
-  const { t, o, language, setLanguage } = useI18n();
+  const { t, o, m, language, setLanguage } = useI18n();
   const queryClient = useQueryClient();
 
   const fetchProfile = useServerFn(getProfile);
@@ -107,7 +108,7 @@ function Page() {
       toast.success(t("saved"));
       void queryClient.invalidateQueries({ queryKey: ["farms"] });
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : t("errorGeneric")),
+    onError: (error) => toast.error(friendlyError(error, m, t("errorGeneric"))),
   });
 
   const deleteFarmMutation = useMutation({
@@ -140,7 +141,7 @@ function Page() {
       toast.success(t("saved"));
       void queryClient.invalidateQueries({ queryKey: ["history"] });
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : t("errorGeneric")),
+    onError: (error) => toast.error(friendlyError(error, m, t("errorGeneric"))),
   });
 
   const deleteHistoryMutation = useMutation({

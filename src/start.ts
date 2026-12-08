@@ -3,11 +3,7 @@
 // server-entry code in the SSR bundle, which Rolldown can split into
 // mutually-importing chunks (crash: "createCsrfMiddleware is not a function"
 // during module init on Vercel).
-import {
-  createStart,
-  createCsrfMiddleware,
-  createMiddleware,
-} from "@tanstack/start-client-core";
+import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/start-client-core";
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";

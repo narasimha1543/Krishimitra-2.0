@@ -148,14 +148,14 @@ function AuthPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-4">
-        <Link to="/" className="flex items-center gap-2">
-          <span className="gradient-field flex size-9 items-center justify-center rounded-xl text-primary-foreground">
+      <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 py-4">
+        <Link to="/" className="flex min-w-0 items-center gap-2">
+          <span className="gradient-field flex size-9 shrink-0 items-center justify-center rounded-xl text-primary-foreground">
             <Sprout className="size-5" aria-hidden="true" />
           </span>
-          <span className="font-display text-lg font-bold">{t("appName")}</span>
+          <span className="truncate font-display text-lg font-bold">{t("appName")}</span>
         </Link>
-        <div className="ml-auto">
+        <div className="ml-auto shrink-0">
           <LanguageSwitcher />
         </div>
       </div>

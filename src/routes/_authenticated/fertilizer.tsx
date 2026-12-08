@@ -17,6 +17,7 @@ import { calculateFertilizer, type FertilizerResult } from "@/lib/agri/fertilize
 import { saveReport } from "@/lib/krishi.functions";
 import { useFarmSnapshot } from "@/hooks/useFarmSnapshot";
 import { latestCropId } from "@/hooks/useFarmSnapshot";
+import { friendlyError } from "@/lib/errors";
 import { normalizeCropId } from "@/lib/agri/crop-id";
 
 export const Route = createFileRoute("/_authenticated/fertilizer")({
@@ -86,7 +87,7 @@ function Page() {
         }),
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("errorGeneric"));
+      toast.error(friendlyError(error, m, t("errorGeneric")));
     }
   }
 

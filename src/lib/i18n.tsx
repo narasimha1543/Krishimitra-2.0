@@ -107,6 +107,9 @@ const en: Dict = {
   describeProblem: "Describe the problem",
   diagnosisDisclaimer:
     "This is a possible issue, not a confirmed diagnosis. Please confirm with your local agriculture officer.",
+  offlineMessage: "Internet connection is unavailable. Some features may not work right now.",
+  retry: "Retry",
+  voiceReplies: "Spoken replies",
   getAdvice: "Get recommendation",
   calculate: "Calculate",
   recommendedCrop: "Recommended crop",
@@ -289,6 +292,9 @@ const hi: Dict = {
   describeProblem: "समस्या बताएँ",
   diagnosisDisclaimer:
     "यह संभावित समस्या है, पक्का निदान नहीं। कृपया अपने कृषि अधिकारी से पुष्टि करें।",
+  offlineMessage: "इंटरनेट कनेक्शन नहीं है। कुछ सुविधाएँ अभी काम नहीं कर सकतीं।",
+  retry: "फिर कोशिश करें",
+  voiceReplies: "बोलकर जवाब",
   getAdvice: "सलाह पाएँ",
   calculate: "गणना करें",
   recommendedCrop: "सुझाई गई फसल",
@@ -472,6 +478,9 @@ const te: Dict = {
   describeProblem: "సమస్య చెప్పండి",
   diagnosisDisclaimer:
     "ఇది సంభావ్య సమస్య, ఖాయమైన నిర్ధారణ కాదు. దయచేసి మీ వ్యవసాయ అధికారిని సంప్రదించండి.",
+  offlineMessage: "ఇంటర్నెట్ కనెక్షన్ లేదు. కొన్ని సౌకర్యాలు ఇప్పుడు పని చేయకపోవచ్చు.",
+  retry: "మళ్ళీ ప్రయత్నించండి",
+  voiceReplies: "చెప్పే సమాధానాలు",
   getAdvice: "సలహా పొందండి",
   calculate: "లెక్కించండి",
   recommendedCrop: "సిఫార్సు చేసిన పంట",

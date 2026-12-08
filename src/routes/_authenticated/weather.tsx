@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import { getWeather, type WeatherResult } from "@/lib/weather.functions";
 import { formatDayLabel } from "@/lib/weather-codes";
+import { friendlyError } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/weather")({
   head: () => ({
@@ -49,7 +50,7 @@ function Page() {
         toast.error(m(response.error, response.errorArgs));
       }
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : t("errorGeneric")),
+    onError: (error) => toast.error(friendlyError(error, m, t("errorGeneric"))),
   });
 
   return (

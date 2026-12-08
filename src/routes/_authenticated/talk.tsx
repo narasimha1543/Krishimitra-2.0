@@ -9,7 +9,7 @@
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Mic, MicOff, Repeat, FlaskConical, Send, Sun, X } from "lucide-react";
+import { Mic, MicOff, Repeat, FlaskConical, Send, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { ListenButton } from "@/components/accessibility/ListenButton";
@@ -30,7 +30,14 @@ import {
   parseNumber,
   type VoiceIntent,
 } from "@/lib/voice/intents";
-import { isOnline, speak, stopSpeaking } from "@/lib/voice/speech";
+import {
+  areVoiceRepliesEnabled,
+  isOnline,
+  setVoiceRepliesEnabled,
+  speak,
+  stopSpeaking,
+} from "@/lib/voice/speech";
+import { friendlyError } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/talk")({
   head: () => ({
@@ -91,6 +98,8 @@ function Page() {
   const [result, setResult] = useState<TalkResult | null>(null);
   const [typed, setTyped] = useState("");
 
+  const [voiceReplies, setVoiceReplies] = useState(true);
+  const voiceRepliesRef = useRef(true);
   const draftRef = useRef<Draft | null>(null);
   const timerRef = useRef<number | null>(null);
   const phaseBeforeListen = useRef<Phase>("idle");
@@ -115,6 +124,20 @@ function Page() {
 
   function appendBubble(who: Bubble["who"], text: string) {
     setBubbles((previous) => [...previous, { who, text }]);
+  }
+
+  /** Speak only when the farmer has spoken replies enabled. */
+  function say(text: string) {
+    if (!voiceRepliesRef.current) return;
+    speak(text, speechLocale);
+  }
+
+  function toggleReplies() {
+    const next = !voiceRepliesRef.current;
+    voiceRepliesRef.current = next;
+    setVoiceReplies(next);
+    setVoiceRepliesEnabled(next);
+    if (!next) stopSpeaking();
   }
 
   function reset() {
@@ -161,14 +184,14 @@ function Page() {
     const label = questionLabel(next);
     appendBubble("bot", label);
     setPhase("asking");
-    speak(label, speechLocale);
+    say(label);
   }
 
   function repeatQuestion(key: QuestionKey) {
     const label = questionLabel(key);
     appendBubble("bot", label);
     setPhase("asking");
-    speak(label, speechLocale);
+    say(label);
   }
 
   /* ----------------------------------------------------------- answers */
@@ -193,7 +216,7 @@ function Page() {
       const message = t("talkICantUnderstand");
       appendBubble("bot", message);
       setPhase("asking");
-      speak(message, speechLocale);
+      say(message);
       repeatQuestion(key);
       return;
     }
@@ -224,7 +247,7 @@ function Page() {
           const message = t("whatCanHelp");
           appendBubble("bot", message);
           setPhase("idle");
-          speak(message, speechLocale);
+          say(message);
           return;
         }
         d.intent = intent;
@@ -271,7 +294,7 @@ function Page() {
         setResult({ kind: "rotation", rotation });
         appendBubble("bot", `${t("recommendedCrop")}: ${rotation.top.cropName}`);
         setPhase("result");
-        speak(rotationSpeech(rotation), speechLocale);
+        say(rotationSpeech(rotation));
         return;
       }
       if (d.intent === "fertilizer") {
@@ -288,7 +311,7 @@ function Page() {
         setResult({ kind: "fertilizer", fertilizer });
         appendBubble("bot", `${t("totalCost")}: ${rupees(fertilizer.totalCost)}`);
         setPhase("result");
-        speak(fertilizerSpeech(fertilizer), speechLocale);
+        say(fertilizerSpeech(fertilizer));
         return;
       }
       if (d.intent === "disease") {
@@ -300,7 +323,7 @@ function Page() {
         setResult({ kind: "disease", disease });
         if (disease.top) {
           appendBubble("bot", `${t("possibleDisease")}: ${localName(disease.top)}`);
-          speak(diseaseSpeech(disease), speechLocale);
+          say(diseaseSpeech(disease));
         }
         setPhase("result");
         return;
@@ -309,12 +332,12 @@ function Page() {
       setResult({ kind: "weather" });
       appendBubble("bot", t("weatherHandoff"));
       setPhase("result");
-      speak(t("weatherHandoff"), speechLocale);
+      say(t("weatherHandoff"));
     } catch (error) {
-      const message = error instanceof Error ? m(error.message) : t("errorGeneric");
+      const message = friendlyError(error, m, t("errorGeneric"));
       appendBubble("bot", message);
       setPhase("result");
-      speak(message, speechLocale);
+      say(message);
     }
   }
 
@@ -370,6 +393,13 @@ function Page() {
 
   // Greeting on first render; farm data may still be loading, so build the
   // base draft lazily on first use (reset() does it via baseDraft()).
+  // Restore the spoken-replies preference (localStorage, no DB field needed).
+  useEffect(() => {
+    const enabled = areVoiceRepliesEnabled();
+    setVoiceReplies(enabled);
+    voiceRepliesRef.current = enabled;
+  }, []);
+
   const initialised = useRef(false);
   useEffect(() => {
     if (initialised.current) return;
@@ -428,6 +458,23 @@ function Page() {
     <AppShell title={t("talkTitle")} description={t("talkSubtitle")}>
       <div className="mx-auto flex w-full max-w-2xl flex-col">
         <div className="surface-card flex min-h-[26rem] flex-col gap-3 p-5">
+          <div className="flex items-center justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-11"
+              aria-pressed={voiceReplies}
+              onClick={toggleReplies}
+            >
+              {voiceReplies ? (
+                <Volume2 className="size-4" aria-hidden="true" />
+              ) : (
+                <VolumeX className="size-4" aria-hidden="true" />
+              )}
+              {t("voiceReplies")}
+            </Button>
+          </div>
           <div className="flex-1 space-y-2" aria-live="polite">
             {bubbles.map((bubble, index) => (
               <div

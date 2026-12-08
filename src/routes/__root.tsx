@@ -14,6 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
 import { translate } from "@/lib/i18n";
 import { Toaster } from "@/components/ui/sonner";
+import { OfflineBanner } from "@/components/accessibility/OfflineBanner";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -156,11 +157,19 @@ function RootComponent() {
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
 
+  // Sync once the connection returns: refetch the views the farmer is on.
+  useEffect(() => {
+    const sync = () => void queryClient.invalidateQueries();
+    window.addEventListener("online", sync);
+    return () => window.removeEventListener("online", sync);
+  }, [queryClient]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
+        <OfflineBanner />
         <Toaster />
       </I18nProvider>
     </QueryClientProvider>

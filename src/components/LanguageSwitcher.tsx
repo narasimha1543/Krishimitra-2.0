@@ -11,13 +11,17 @@ import {
 
 export function LanguageSwitcher() {
   const { language, setLanguage, t } = useI18n();
+  // Radix SelectValue renders empty until the menu is opened once; pass the
+  // selected language explicitly so the control always shows its value.
 
   return (
     <div className="flex items-center gap-2">
       <Globe className="size-4 text-muted-foreground" aria-hidden="true" />
       <Select value={language} onValueChange={(value) => setLanguage(value as LanguageCode)}>
-        <SelectTrigger className="h-11 w-[140px]" aria-label={t("selectLanguage")}>
-          <SelectValue />
+        <SelectTrigger className="h-11 w-[110px] sm:w-[140px]" aria-label={t("selectLanguage")}>
+          <SelectValue>
+            {LANGUAGES.find((item) => item.code === language)?.native ?? LANGUAGES[0].native}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {LANGUAGES.map((item) => (

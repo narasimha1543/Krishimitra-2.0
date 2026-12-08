@@ -61,14 +61,16 @@ export function AppShell({
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to="/dashboard" className="flex items-center gap-2">
-            <span className="gradient-field flex size-9 items-center justify-center rounded-xl text-primary-foreground shadow-soft">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 py-3">
+          <Link to="/dashboard" className="flex min-w-0 items-center gap-2">
+            <span className="gradient-field flex size-9 shrink-0 items-center justify-center rounded-xl text-primary-foreground shadow-soft">
               <Sprout className="size-5" aria-hidden="true" />
             </span>
-            <span className="font-display text-lg font-bold text-foreground">{t("appName")}</span>
+            <span className="truncate font-display text-lg font-bold text-foreground">
+              {t("appName")}
+            </span>
           </Link>
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <TextSizeToggle />
             <LanguageSwitcher />
             <Button variant="ghost" size="sm" className="min-h-11" onClick={handleSignOut}>

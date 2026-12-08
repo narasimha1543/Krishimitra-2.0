@@ -15,6 +15,7 @@ import { generateCalendar } from "@/lib/agri/calendar";
 import { taskEmoji } from "@/lib/agri/visuals";
 import { normalizeCropId } from "@/lib/agri/crop-id";
 import { clearCalendar, listTasks, saveCalendar, updateTaskStatus } from "@/lib/krishi.functions";
+import { friendlyError } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/calendar")({
   head: () => ({
@@ -42,7 +43,7 @@ function today(): string {
 }
 
 function Page() {
-  const { t, language } = useI18n();
+  const { t, m, language } = useI18n();
   const queryClient = useQueryClient();
   const fetchTasks = useServerFn(listTasks);
   const create = useServerFn(saveCalendar);
@@ -63,7 +64,7 @@ function Page() {
       toast.success(t("saved"));
       void queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : t("errorGeneric")),
+    onError: (error) => toast.error(friendlyError(error, m, t("errorGeneric"))),
   });
 
   const mark = useMutation({
