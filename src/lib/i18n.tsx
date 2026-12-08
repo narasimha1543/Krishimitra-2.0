@@ -1,0 +1,713 @@
+/**
+ * Lightweight i18n layer for English, Hindi and Telugu.
+ *
+ * The chosen language is kept in React context and mirrored to localStorage so
+ * that it survives reloads. Signed-in farmers also have it saved to their
+ * profile (see profile page), which is loaded on next login.
+ */
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { MESSAGES_EN, MESSAGES_HI, MESSAGES_TE } from "./i18n-messages";
+
+export const LANGUAGES = [
+  { code: "en", label: "English", native: "English", speech: "en-IN" },
+  { code: "hi", label: "Hindi", native: "हिन्दी", speech: "hi-IN" },
+  { code: "te", label: "Telugu", native: "తెలుగు", speech: "te-IN" },
+] as const;
+
+export type LanguageCode = (typeof LANGUAGES)[number]["code"];
+
+const STORAGE_KEY = "krishimitra.language";
+
+type Dict = Record<string, string>;
+
+const en: Dict = {
+  appName: "KrishiMitra AI",
+  tagline: "One app. Every farming decision.",
+  heroTitle: "Your farm's intelligent companion",
+  heroBody:
+    "Crop rotation advice, exact fertiliser doses, voice-based disease help and a season-long calendar — in your language.",
+  getStarted: "Get started free",
+  signIn: "Sign in",
+  signUp: "Create account",
+  signOut: "Sign out",
+  email: "Email",
+  password: "Password",
+  fullName: "Full name",
+  phone: "Phone number",
+  village: "Village",
+  language: "Language",
+  dashboard: "Dashboard",
+  welcome: "Welcome",
+  modules: "Farming tools",
+  rotation: "Crop Rotation",
+  rotationDesc: "Know which crop to plant next",
+  fertilizer: "Fertilizer Calculator",
+  fertilizerDesc: "Exact quantities and cost",
+  disease: "Disease Assistant",
+  diseaseDesc: "Speak your problem, get treatment",
+  calendar: "Crop Calendar",
+  calendarDesc: "Every task, on the right day",
+  profile: "Profile",
+  profileDesc: "Your details and farms",
+  weather: "Weather",
+  weatherDesc: "Rain and temperature forecast",
+  reports: "Reports",
+  reportsDesc: "Saved advice history",
+  currentCrop: "Current crop",
+  previousCrop: "Previous crop",
+  soilType: "What is your soil like?",
+  water: "How much water is available?",
+  season: "Season",
+  area: "Farm size (acres)",
+  location: "Location / village",
+  growthStage: "Which stage is your crop in?",
+  talkTitle: "Talk to KrishiMitra",
+  talkSubtitle: "Tap and speak",
+  talkHint: "Ask about crops, fertilizer, plant problems or weather — in your language.",
+  showAsList: "Show as list",
+  showAsCards: "Show as pictures",
+  textSize: "Text size",
+  talk: "Talk",
+  listen: "Listen",
+  processing: "Processing…",
+  gotIt: "Got it!",
+  typeInstead: "Type instead",
+  cancel: "Cancel",
+  talkGreeting:
+    "Namaste! I am your farming assistant. Tap the mic and ask me — crops, fertilizer, plant diseases or weather.",
+  whatCanHelp:
+    "I can help with choosing a crop, fertilizer doses, plant diseases or weather. Which one?",
+  talkICantUnderstand: "I couldn't understand that. Please try again.",
+  noInternet: "No internet connection. Please try again when the connection is available.",
+  qCurrentCrop: "Which crop is growing in your field now?",
+  qPreviousCrop: "Which crop did you grow previously?",
+  qArea: "How big is your farm? Say it in acres.",
+  qCrop: "Which crop is this about?",
+  qSymptoms: "Tell me what you see on the plant.",
+  openFullAdvice: "Open full advice",
+  weatherHandoff: "For today's weather, open the weather page.",
+  askAnother: "Ask another question",
+  getAdvice: "Get recommendation",
+  calculate: "Calculate",
+  recommendedCrop: "Recommended crop",
+  why: "Why this crop",
+  watchOut: "Watch out for",
+  estimatedProfit: "Estimated profit",
+  alternatives: "Other good options",
+  saveReport: "Save report",
+  saved: "Saved",
+  totalCost: "Estimated cost",
+  applicationSchedule: "Application schedule",
+  advice: "Advice",
+  speakNow: "Speak now",
+  listening: "Listening…",
+  stop: "Stop",
+  orType: "Or type what you see",
+  symptomsPlaceholder: "e.g. My tomato leaves have yellow spots",
+  followUp: "A few quick questions",
+  flowering: "Is the plant flowering?",
+  circular: "Are the spots circular?",
+  rained: "Has it rained recently?",
+  yes: "Yes",
+  no: "No",
+  notSure: "Not sure",
+  diagnose: "Diagnose",
+  possibleDisease: "Possible problem",
+  confidence: "Confidence",
+  treatment: "Treatment",
+  prevention: "Prevention",
+  photo: "Add a photo (optional)",
+  photoAttached: "Photo attached",
+  photoTooLarge: "Photo is too large — please choose one under 8 MB.",
+  photoUploadFailed: "Could not upload the photo. Diagnosis will continue without it.",
+  sowingDate: "Sowing date",
+  generateCalendar: "Create calendar",
+  upcoming: "Upcoming tasks",
+  markDone: "Mark done",
+  done: "Done",
+  pending: "Pending",
+  noTasks: "No tasks yet. Create a calendar for your crop.",
+  myFarms: "My farms",
+  addFarm: "Add farm",
+  farmName: "Farm name",
+  save: "Save",
+  delete: "Delete",
+  cropHistory: "Crop history",
+  addHistory: "Add record",
+  yieldQuintals: "Yield (quintals)",
+  year: "Year",
+  diseaseSeen: "Disease seen",
+  fertilizerUsed: "Fertilizer used",
+  noReports: "No saved reports yet.",
+  loading: "Loading…",
+  errorGeneric: "Something went wrong. Please try again.",
+  required: "This field is required",
+  today: "Today",
+  tomorrow: "Tomorrow",
+  crop: "Crop",
+  back: "Back",
+  selectCrop: "Select crop",
+  forecast: "7-day forecast",
+  rainChance: "Rain",
+  searchLocation: "Enter your village or town",
+  search: "Search",
+  selectLanguage: "Select language",
+  checkEmailTitle: "Check your email",
+  checkEmailBody:
+    "We sent a confirmation link to {0}. Open it to activate your account, then sign in.",
+  passwordHint: "At least 8 characters.",
+  forgotPassword: "Forgot password?",
+  resetSend: "Send reset link",
+  resetEmailTitle: "Check your email",
+  resetEmailBody: "We sent a password reset link to {0}. Open it to choose a new password.",
+  product: "Product",
+  quantity: "Quantity",
+  cost: "Cost",
+  note: "Note",
+  seasonDemand: "Season demand",
+  prevUrea: "Urea already applied (kg)",
+  prevDap: "DAP already applied (kg)",
+  prevMop: "Potash already applied (kg)",
+  includeCompost: "Include organic compost",
+  daysUnit: "{0} days",
+  acresUnit: "{0} acres",
+  duration: "Duration",
+  gettingWeather: "Getting your location and weather…",
+  weatherUnavailable: "Weather is not available yet.",
+  tryAgain: "Try again",
+  refresh: "Refresh",
+  humidity: "Humidity",
+  wind: "Wind",
+  uvIndex: "UV index",
+  sunrise: "Sunrise",
+  sunset: "Sunset",
+  cachedWeather: "Showing last saved weather.",
+  feelsLike: "feels {0}°C",
+  pageNotFound: "Page not found",
+  pageNotFoundBody: "The page you're looking for doesn't exist or has been moved.",
+  goHome: "Go home",
+  invalidEmail: "Enter a valid email address",
+  passwordMin: "Password must be at least 8 characters",
+  errorTitle: "This page didn't load",
+  errorBody: "Something went wrong on our end. You can try refreshing or head back home.",
+};
+
+const hi: Dict = {
+  appName: "कृषिमित्र AI",
+  tagline: "एक ऐप। हर खेती का फैसला।",
+  heroTitle: "आपके खेत का बुद्धिमान साथी",
+  heroBody:
+    "फसल चक्र सलाह, सही खाद मात्रा, आवाज़ से रोग पहचान और पूरे मौसम का कैलेंडर — आपकी भाषा में।",
+  getStarted: "मुफ़्त शुरू करें",
+  signIn: "लॉगिन करें",
+  signUp: "खाता बनाएँ",
+  signOut: "लॉगआउट",
+  email: "ईमेल",
+  password: "पासवर्ड",
+  fullName: "पूरा नाम",
+  phone: "मोबाइल नंबर",
+  village: "गाँव",
+  language: "भाषा",
+  dashboard: "डैशबोर्ड",
+  welcome: "स्वागत है",
+  modules: "खेती के साधन",
+  rotation: "फसल चक्र",
+  rotationDesc: "अगली कौन सी फसल लगाएँ",
+  fertilizer: "खाद कैलकुलेटर",
+  fertilizerDesc: "सही मात्रा और खर्च",
+  disease: "रोग सहायक",
+  diseaseDesc: "बोलकर समस्या बताएँ, इलाज पाएँ",
+  calendar: "फसल कैलेंडर",
+  calendarDesc: "हर काम सही दिन पर",
+  profile: "प्रोफ़ाइल",
+  profileDesc: "आपकी जानकारी और खेत",
+  weather: "मौसम",
+  weatherDesc: "बारिश और तापमान का पूर्वानुमान",
+  reports: "रिपोर्ट",
+  reportsDesc: "सहेजी गई सलाह",
+  currentCrop: "वर्तमान फसल",
+  previousCrop: "पिछली फसल",
+  soilType: "आपकी मिट्टी कैसी है?",
+  water: "कितना पानी उपलब्ध है?",
+  season: "मौसम",
+  area: "खेत का आकार (एकड़)",
+  location: "स्थान / गाँव",
+  growthStage: "फसल किस अवस्था में है?",
+  talkTitle: "कृषिमित्र से बोलें",
+  talkSubtitle: "टैप करें और बोलें",
+  talkHint: "फसल, खाद, रोग या मौसम के बारे में पूछें — अपनी भाषा में।",
+  showAsList: "सूची में दिखाएँ",
+  showAsCards: "चित्रों में दिखाएँ",
+  textSize: "अक्षर का आकार",
+  talk: "बोलें",
+  listen: "सुनें",
+  processing: "प्रोसेस हो रहा है…",
+  gotIt: "समझ गए!",
+  typeInstead: "टाइप करके बताएँ",
+  cancel: "रद्द करें",
+  talkGreeting: "नमस्ते! मैं आपका खेती सहायक हूँ। माइक दबाएँ और पूछें — फसल, खाद, रोग या मौसम।",
+  whatCanHelp: "मैं फसल चुनने, खाद की मात्रा, पौधे की बीमारी या मौसम में मदद कर सकता हूँ। कौन सी?",
+  talkICantUnderstand: "मैं समझ नहीं पाया। कृपया फिर कोशिश करें।",
+  noInternet: "इंटरनेट नहीं चल रहा है। कनेक्शन आने पर फिर कोशिश करें।",
+  qCurrentCrop: "अभी आपके खेत में कौन सी फसल है?",
+  qPreviousCrop: "पहले कौन सी फसल लगाई थी?",
+  qArea: "आपका खेत कितना बड़ा है? एकड़ में बताएँ।",
+  qCrop: "यह किस फसल के बारे में है?",
+  qSymptoms: "पौधे पर क्या दिख रहा है, बताइए।",
+  openFullAdvice: "पूरी सलाह खोलें",
+  weatherHandoff: "आज के मौसम के लिए मौसम पेज खोलें।",
+  askAnother: "और सवाल पूछें",
+  getAdvice: "सलाह पाएँ",
+  calculate: "गणना करें",
+  recommendedCrop: "सुझाई गई फसल",
+  why: "क्यों यह फसल",
+  watchOut: "ध्यान रखें",
+  estimatedProfit: "अनुमानित लाभ",
+  alternatives: "अन्य अच्छे विकल्प",
+  saveReport: "रिपोर्ट सहेजें",
+  saved: "सहेजा गया",
+  totalCost: "अनुमानित खर्च",
+  applicationSchedule: "डालने का समय",
+  advice: "सलाह",
+  speakNow: "अब बोलें",
+  listening: "सुन रहे हैं…",
+  stop: "रोकें",
+  orType: "या जो दिख रहा है वह लिखें",
+  symptomsPlaceholder: "जैसे: टमाटर की पत्तियों पर पीले धब्बे हैं",
+  followUp: "कुछ छोटे सवाल",
+  flowering: "क्या पौधे में फूल आ रहे हैं?",
+  circular: "क्या धब्बे गोल हैं?",
+  rained: "क्या हाल ही में बारिश हुई?",
+  yes: "हाँ",
+  no: "नहीं",
+  notSure: "पता नहीं",
+  diagnose: "पहचानें",
+  possibleDisease: "संभावित समस्या",
+  confidence: "विश्वास",
+  treatment: "इलाज",
+  prevention: "बचाव",
+  photo: "फ़ोटो जोड़ें (वैकल्पिक)",
+  photoAttached: "फ़ोटो जुड़ गई",
+  photoTooLarge: "फ़ोटो बहुत बड़ी है — कृपया 8 MB से छोटी चुनें।",
+  photoUploadFailed: "फ़ोटो अपलोड नहीं हो सकी। जाँच बिना फ़ोटो के जारी रहेगी।",
+  sowingDate: "बुवाई की तारीख",
+  generateCalendar: "कैलेंडर बनाएँ",
+  upcoming: "आने वाले काम",
+  markDone: "पूरा करें",
+  done: "पूरा",
+  pending: "बाकी",
+  noTasks: "अभी कोई काम नहीं। अपनी फसल का कैलेंडर बनाएँ।",
+  myFarms: "मेरे खेत",
+  addFarm: "खेत जोड़ें",
+  farmName: "खेत का नाम",
+  save: "सहेजें",
+  delete: "हटाएँ",
+  cropHistory: "फसल इतिहास",
+  addHistory: "रिकॉर्ड जोड़ें",
+  yieldQuintals: "उपज (क्विंटल)",
+  year: "वर्ष",
+  diseaseSeen: "दिखा रोग",
+  fertilizerUsed: "इस्तेमाल की खाद",
+  noReports: "अभी कोई रिपोर्ट सहेजी नहीं गई।",
+  loading: "लोड हो रहा है…",
+  errorGeneric: "कुछ गड़बड़ हुई। फिर कोशिश करें।",
+  required: "यह ज़रूरी है",
+  today: "आज",
+  tomorrow: "कल",
+  crop: "फसल",
+  back: "वापस",
+  selectCrop: "फसल चुनें",
+  forecast: "7 दिन का पूर्वानुमान",
+  rainChance: "बारिश",
+  searchLocation: "अपना गाँव या शहर लिखें",
+  search: "खोजें",
+  selectLanguage: "भाषा चुनें",
+  checkEmailTitle: "अपना ईमेल देखें",
+  checkEmailBody:
+    "हमने {0} पर पुष्टि लिंक भेजा है। खाता चालू करने के लिए उसे खोलें, फिर लॉगिन करें।",
+  passwordHint: "कम से कम 8 अक्षर।",
+  forgotPassword: "पासवर्ड भूल गए?",
+  resetSend: "रीसेट लिंक भेजें",
+  resetEmailTitle: "अपना ईमेल देखें",
+  resetEmailBody: "हमने {0} पर पासवर्ड रीसेट लिंक भेजा है। नया पासवर्ड चुनने के लिए उसे खोलें।",
+  product: "उत्पाद",
+  quantity: "मात्रा",
+  cost: "लागत",
+  note: "टिप्पणी",
+  seasonDemand: "मौसम की ज़रूरत",
+  prevUrea: "पहले डाला यूरिया (किग्रा)",
+  prevDap: "पहले डाला डीएपी (किग्रा)",
+  prevMop: "पहले डाला पोटाश (किग्रा)",
+  includeCompost: "जैविक कम्पोस्ट शामिल करें",
+  daysUnit: "{0} दिन",
+  acresUnit: "{0} एकड़",
+  duration: "अवधि",
+  gettingWeather: "आपकी लोकेशन और मौसम लिया जा रहा है…",
+  weatherUnavailable: "मौसम अभी उपलब्ध नहीं है।",
+  tryAgain: "फिर कोशिश करें",
+  refresh: "ताज़ा करें",
+  humidity: "नमी",
+  wind: "हवा",
+  uvIndex: "यूवी सूचकांक",
+  sunrise: "सूर्योदय",
+  sunset: "सूर्यास्त",
+  cachedWeather: "अंतिम सहेजा गया मौसम दिखाया जा रहा है।",
+  feelsLike: "महसूस {0}°C",
+  pageNotFound: "पेज नहीं मिला",
+  pageNotFoundBody: "आप जो पेज खोज रहे हैं वह मौजूद नहीं है या हटा दिया गया है।",
+  goHome: "होम पर जाएँ",
+  invalidEmail: "मान्य ईमेल पता दर्ज करें",
+  passwordMin: "पासवर्ड कम से कम 8 अक्षर का होना चाहिए",
+  errorTitle: "यह पेज लोड नहीं हुआ",
+  errorBody: "हमारी तरफ़ कुछ गड़बड़ हुई। पेज ताज़ा करें या होम पर जाएँ।",
+};
+
+const te: Dict = {
+  appName: "కృషిమిత్ర AI",
+  tagline: "ఒకే యాప్. ప్రతి వ్యవసాయ నిర్ణయం.",
+  heroTitle: "మీ పొలానికి తెలివైన తోడు",
+  heroBody:
+    "పంట మార్పిడి సలహా, సరైన ఎరువుల మోతాదు, గొంతుతో తెగులు గుర్తింపు, సీజన్ మొత్తం క్యాలెండర్ — మీ భాషలో.",
+  getStarted: "ఉచితంగా ప్రారంభించండి",
+  signIn: "సైన్ ఇన్",
+  signUp: "ఖాతా సృష్టించండి",
+  signOut: "సైన్ అవుట్",
+  email: "ఇమెయిల్",
+  password: "పాస్‌వర్డ్",
+  fullName: "పూర్తి పేరు",
+  phone: "ఫోన్ నంబర్",
+  village: "గ్రామం",
+  language: "భాష",
+  dashboard: "డాష్‌బోర్డ్",
+  welcome: "స్వాగతం",
+  modules: "వ్యవసాయ సాధనాలు",
+  rotation: "పంట మార్పిడి",
+  rotationDesc: "తరువాత ఏ పంట వేయాలి",
+  fertilizer: "ఎరువుల లెక్క",
+  fertilizerDesc: "సరైన మోతాదు, ఖర్చు",
+  disease: "తెగులు సహాయకుడు",
+  diseaseDesc: "మాట్లాడండి, చికిత్స పొందండి",
+  calendar: "పంట క్యాలెండర్",
+  calendarDesc: "ప్రతి పని సరైన రోజున",
+  profile: "ప్రొఫైల్",
+  profileDesc: "మీ వివరాలు, పొలాలు",
+  weather: "వాతావరణం",
+  weatherDesc: "వర్షం, ఉష్ణోగ్రత సూచన",
+  reports: "నివేదికలు",
+  reportsDesc: "సేవ్ చేసిన సలహాలు",
+  currentCrop: "ప్రస్తుత పంట",
+  previousCrop: "గత పంట",
+  soilType: "మీ నేల ఎలా ఉంది?",
+  water: "ఎంత నీరు ఉంది?",
+  season: "సీజన్",
+  area: "పొలం విస్తీర్ణం (ఎకరాలు)",
+  location: "ప్రాంతం / గ్రామం",
+  growthStage: "పంట ఏ దశలో ఉంది?",
+  talkTitle: "కృషిమిత్రతో మాట్లాడండి",
+  talkSubtitle: "నొక్కి మాట్లాడండి",
+  talkHint: "పంటలు, ఎరువులు, తెగుళ్లు లేదా వాతావరణం గురించి అడగండి — మీ భాషలో.",
+  showAsList: "జాబితాగా చూపించు",
+  showAsCards: "చిత్రాలుగా చూపించు",
+  textSize: "అక్షరాల పరిమాణం",
+  talk: "మాట్లాడండి",
+  listen: "వినండి",
+  processing: "ప్రాసెస్ అవుతోంది…",
+  gotIt: "అర్థమైంది!",
+  typeInstead: "టైప్ చేసి చెప్పండి",
+  cancel: "రద్దు చేయండి",
+  talkGreeting:
+    "నమస్తే! నేను మీ వ్యవసాయ సహాయకుడిని. మైక్ నొక్కి అడగండి — పంటలు, ఎరువులు, తెగుళ్లు లేదా వాతావరణం.",
+  whatCanHelp: "పంట ఎంపిక, ఎరువుల మోతాదు, మొక్క తెగుళ్లు లేదా వాతావరణంలో సహాయం చేయగలను. ఏది?",
+  talkICantUnderstand: "అర్థం కాలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.",
+  noInternet: "ఇంటర్నెట్ లేదు. కనెక్షన్ వచ్చాక మళ్ళీ ప్రయత్నించండి.",
+  qCurrentCrop: "ఇప్పుడు మీ పొలంలో ఏ పంట ఉంది?",
+  qPreviousCrop: "ఇంతకుముందు ఏ పంట పండించారు?",
+  qArea: "మీ పొలం ఎంత పెద్దది? ఎకరాల్లో చెప్పండి.",
+  qCrop: "ఇది ఏ పంట విషయమా?",
+  qSymptoms: "మొక్క మీద ఏమి కనిపిస్తోంది, చెప్పండి.",
+  openFullAdvice: "పూర్తి సలహా తెరవండి",
+  weatherHandoff: "ఈరోజు వాతావరణం కోసం వాతావరణ పేజీ తెరవండి.",
+  askAnother: "మరో ప్రశ్న అడగండి",
+  getAdvice: "సలహా పొందండి",
+  calculate: "లెక్కించండి",
+  recommendedCrop: "సిఫార్సు చేసిన పంట",
+  why: "ఎందుకు ఈ పంట",
+  watchOut: "జాగ్రత్తలు",
+  estimatedProfit: "అంచనా లాభం",
+  alternatives: "ఇతర మంచి ఎంపికలు",
+  saveReport: "నివేదిక సేవ్ చేయండి",
+  saved: "సేవ్ అయింది",
+  totalCost: "అంచనా ఖర్చు",
+  applicationSchedule: "వేయవలసిన సమయం",
+  advice: "సలహా",
+  speakNow: "ఇప్పుడు మాట్లాడండి",
+  listening: "వింటున్నాము…",
+  stop: "ఆపండి",
+  orType: "లేదా కనిపిస్తున్నది టైప్ చేయండి",
+  symptomsPlaceholder: "ఉదా: టమాటా ఆకులపై పసుపు మచ్చలు ఉన్నాయి",
+  followUp: "కొన్ని చిన్న ప్రశ్నలు",
+  flowering: "మొక్క పూత దశలో ఉందా?",
+  circular: "మచ్చలు గుండ్రంగా ఉన్నాయా?",
+  rained: "ఇటీవల వర్షం పడిందా?",
+  yes: "అవును",
+  no: "కాదు",
+  notSure: "తెలియదు",
+  diagnose: "గుర్తించండి",
+  possibleDisease: "సంభావ్య సమస్య",
+  confidence: "నమ్మకం",
+  treatment: "చికిత్స",
+  prevention: "నివారణ",
+  photo: "ఫోటో జోడించండి (ఐచ్ఛికం)",
+  photoAttached: "ఫోటో జోడించబడింది",
+  photoTooLarge: "ఫోటో చాలా పెద్దది — 8 MB కంటే తక్కువ ఫోటో ఎంచుకోండి.",
+  photoUploadFailed: "ఫోటో అప్‌లోడ్ కాలేదు. ఫోటో లేకుండానే పరీక్ష కొనసాగుతుంది.",
+  sowingDate: "విత్తిన తేదీ",
+  generateCalendar: "క్యాలెండర్ సృష్టించండి",
+  upcoming: "రాబోయే పనులు",
+  markDone: "పూర్తి చేయండి",
+  done: "పూర్తి",
+  pending: "పెండింగ్",
+  noTasks: "ఇంకా పనులు లేవు. మీ పంటకు క్యాలెండర్ సృష్టించండి.",
+  myFarms: "నా పొలాలు",
+  addFarm: "పొలం జోడించండి",
+  farmName: "పొలం పేరు",
+  save: "సేవ్",
+  delete: "తొలగించు",
+  cropHistory: "పంట చరిత్ర",
+  addHistory: "రికార్డు జోడించండి",
+  yieldQuintals: "దిగుబడి (క్వింటాళ్లు)",
+  year: "సంవత్సరం",
+  diseaseSeen: "కనిపించిన తెగులు",
+  fertilizerUsed: "వాడిన ఎరువు",
+  noReports: "ఇంకా నివేదికలు లేవు.",
+  loading: "లోడ్ అవుతోంది…",
+  errorGeneric: "ఏదో తప్పు జరిగింది. మళ్ళీ ప్రయత్నించండి.",
+  required: "ఇది తప్పనిసరి",
+  today: "ఈరోజు",
+  tomorrow: "రేపు",
+  crop: "పంట",
+  back: "వెనుకకు",
+  selectCrop: "పంట ఎంచుకోండి",
+  forecast: "7 రోజుల సూచన",
+  rainChance: "వర్షం",
+  searchLocation: "మీ గ్రామం లేదా పట్టణం",
+  search: "వెతకండి",
+  selectLanguage: "భాషను ఎంచుకోండి",
+  checkEmailTitle: "మీ ఇమెయిల్ చూడండి",
+  checkEmailBody:
+    "{0} కు నిర్ధారణ లింక్ పంపాం. ఖాతా యాక్టివేట్ చేయడానికి తెరిచి, తర్వాత సైన్ ఇన్ అవ్వండి.",
+  passwordHint: "కనీసం 8 అక్షరాలు.",
+  forgotPassword: "పాస్‌వర్డ్ మర్చిపోయిందా?",
+  resetSend: "రీసెట్ లింక్ పంపండి",
+  resetEmailTitle: "మీ ఇమెయిల్ చూడండి",
+  resetEmailBody:
+    "{0} కు పాస్‌వర్డ్ రీసెట్ లింక్ పంపాం. కొత్త పాస్‌వర్డ్ ఎంచుకోవడానికి అది తెరవండి.",
+  product: "ఉత్పత్తి",
+  quantity: "పరిమాణం",
+  cost: "ఖర్చు",
+  note: "సూచన",
+  seasonDemand: "సీజన్ అవసరం",
+  prevUrea: "ఇప్పటికే వేసిన యూరియా (కిలో)",
+  prevDap: "ఇప్పటికే వేసిన డీఏపీ (కిలో)",
+  prevMop: "ఇప్పటికే వేసిన పొటాష్ (కిలో)",
+  includeCompost: "సేంద్రియ కంపోస్ట్ చేర్చండి",
+  daysUnit: "{0} రోజులు",
+  acresUnit: "{0} ఎకరాలు",
+  duration: "కాలవ్యవధి",
+  gettingWeather: "మీ లొకేషన్, వాతావరణం తీసుకుంటున్నాం…",
+  weatherUnavailable: "వాతావరణం ఇంకా అందుబాటులో లేదు.",
+  tryAgain: "మళ్ళీ ప్రయత్నించండి",
+  refresh: "రిఫ్రెష్",
+  humidity: "తేమ",
+  wind: "గాలి",
+  uvIndex: "యూవీ సూచిక",
+  sunrise: "సూర్యోదయం",
+  sunset: "సూర్యాస్తమయం",
+  cachedWeather: "చివరిగా సేవ్ చేసిన వాతావరణం చూపుతున్నాం.",
+  feelsLike: "అనుభూతి {0}°C",
+  pageNotFound: "పేజీ కనబడలేదు",
+  pageNotFoundBody: "మీరు వెతుకుతున్న పేజీ లేదు లేదా తరలించబడింది.",
+  goHome: "హోమ్‌కు వెళ్ళండి",
+  invalidEmail: "సరైన ఇమెయిల్ చిరునామా ఇవ్వండి",
+  passwordMin: "పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి",
+  errorTitle: "ఈ పేజీ లోడ్ కాలేదు",
+  errorBody: "మా వైపు ఏదో పొరపాటు జరిగింది. రిఫ్రెష్ చేయండి లేదా హోమ్‌కు వెళ్ళండి.",
+};
+
+/**
+ * One dictionary per language: UI labels plus the dynamic message catalogue
+ * used by the rule-based engines. Every visible string resolves from here.
+ */
+const DICTS: Record<LanguageCode, Dict> = {
+  en: { ...MESSAGES_EN, ...en },
+  hi: { ...MESSAGES_HI, ...hi },
+  te: { ...MESSAGES_TE, ...te },
+};
+
+/** Option labels that are stored as machine values but shown translated. */
+const OPTION_LABELS: Record<LanguageCode, Dict> = {
+  en: {
+    black: "Black",
+    red: "Red",
+    sandy: "Sandy",
+    loamy: "Loamy",
+    clay: "Clay",
+    alluvial: "Alluvial",
+    kharif: "Kharif (monsoon)",
+    rabi: "Rabi (winter)",
+    summer: "Summer",
+    low: "Low",
+    medium: "Medium",
+    high: "High",
+    sowing: "Sowing",
+    vegetative: "Vegetative",
+    flowering: "Flowering",
+    fruiting: "Fruiting",
+    maturity: "Maturity",
+  },
+  hi: {
+    black: "काली",
+    red: "लाल",
+    sandy: "बलुई",
+    loamy: "दोमट",
+    clay: "चिकनी",
+    alluvial: "जलोढ़",
+    kharif: "खरीफ़ (मानसून)",
+    rabi: "रबी (सर्दी)",
+    summer: "गर्मी",
+    low: "कम",
+    medium: "मध्यम",
+    high: "अधिक",
+    sowing: "बुवाई",
+    vegetative: "वानस्पतिक",
+    flowering: "फूल",
+    fruiting: "फल",
+    maturity: "पकाव",
+  },
+  te: {
+    black: "నల్ల నేల",
+    red: "ఎర్ర నేల",
+    sandy: "ఇసుక నేల",
+    loamy: "గరప నేల",
+    clay: "బంక నేల",
+    alluvial: "ఒండ్రు నేల",
+    kharif: "ఖరీఫ్ (వర్షాకాలం)",
+    rabi: "రబీ (శీతాకాలం)",
+    summer: "వేసవి",
+    low: "తక్కువ",
+    medium: "మధ్యస్థం",
+    high: "ఎక్కువ",
+    sowing: "విత్తనం",
+    vegetative: "ఆకు దశ",
+    flowering: "పూత",
+    fruiting: "కాయ",
+    maturity: "పక్వం",
+  },
+};
+
+interface I18nValue {
+  language: LanguageCode;
+  setLanguage: (code: LanguageCode) => void;
+  /** Translate a key, filling {0}, {1}… from `args`. */
+  t: (key: string, args?: (string | number)[]) => string;
+  /**
+   * Translate a dynamic/engine message key. Same lookup as `t`; string args
+   * that are known option values (soil, season, stage…) are translated too.
+   */
+  m: (key: string, args?: (string | number)[]) => string;
+  /** Translate an enum-style option value (soil type, season, stage…). */
+  o: (value: string) => string;
+  speechLocale: string;
+}
+
+const I18nContext = createContext<I18nValue | null>(null);
+
+function isLanguage(value: string | null): value is LanguageCode {
+  return value === "en" || value === "hi" || value === "te";
+}
+
+function fill(template: string, args?: (string | number)[]): string {
+  if (!args || args.length === 0) return template;
+  return template.replace(/\{(\d+)\}/g, (match, index: string) => {
+    const value = args[Number(index)];
+    return value === undefined ? match : String(value);
+  });
+}
+
+/** Core lookup: chosen language → English → the key itself. */
+function lookup(language: LanguageCode, key: string): string {
+  return DICTS[language][key] ?? DICTS.en[key] ?? key;
+}
+
+function option(language: LanguageCode, value: string): string {
+  return OPTION_LABELS[language][value] ?? OPTION_LABELS.en[value] ?? value;
+}
+
+/** Language for code that runs outside React (error boundaries, 404 screen). */
+export function currentLanguage(): LanguageCode {
+  if (typeof window === "undefined") return "en";
+  const stored = window.localStorage.getItem(STORAGE_KEY);
+  return isLanguage(stored) ? stored : "en";
+}
+
+/** Translate without a provider — used by the root error/404 components. */
+export function translate(key: string, args?: (string | number)[]): string {
+  return fill(lookup(currentLanguage(), key), args);
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguageState] = useState<LanguageCode>("en");
+
+  // Read the stored preference after hydration to avoid SSR mismatches.
+  useEffect(() => {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (isLanguage(stored)) setLanguageState(stored);
+  }, []);
+
+  const setLanguage = useCallback((code: LanguageCode) => {
+    setLanguageState(code);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, code);
+    } catch {
+      // Private-mode browsers can block storage; the in-memory value still works.
+    }
+  }, []);
+
+  // Keep the document language in sync for screen readers and font shaping.
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  const value = useMemo<I18nValue>(
+    () => ({
+      language,
+      setLanguage,
+      t: (key, args) => fill(lookup(language, key), args),
+      m: (key, args) =>
+        fill(
+          lookup(language, key),
+          args?.map((arg) => (typeof arg === "string" ? option(language, arg) : arg)),
+        ),
+      o: (raw) => option(language, raw),
+      speechLocale: LANGUAGES.find((l) => l.code === language)?.speech ?? "en-IN",
+    }),
+    [language, setLanguage],
+  );
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+/** Access translations. Must be used inside <I18nProvider>. */
+export function useI18n(): I18nValue {
+  const ctx = useContext(I18nContext);
+  if (!ctx) throw new Error("useI18n must be used within I18nProvider");
+  return ctx;
+}
