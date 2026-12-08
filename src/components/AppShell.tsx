@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
   FlaskConical,
+  IndianRupee,
   LayoutDashboard,
   LogOut,
   MessagesSquare,
@@ -32,6 +33,7 @@ const NAV = [
   { to: "/disease", key: "disease", icon: Mic },
   { to: "/calendar", key: "calendar", icon: CalendarDays },
   { to: "/weather", key: "weather", icon: Sun },
+  { to: "/market", key: "market", icon: IndianRupee },
   { to: "/reports", key: "reports", icon: ScrollText },
   { to: "/profile", key: "profile", icon: UserRound },
 ] as const;

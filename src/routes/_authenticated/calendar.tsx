@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import { CROPS, cropLabel, cropOptionLabel, getCrop } from "@/lib/agri/crops";
 import { generateCalendar } from "@/lib/agri/calendar";
+import { taskEmoji } from "@/lib/agri/visuals";
 import { normalizeCropId } from "@/lib/agri/crop-id";
 import { clearCalendar, listTasks, saveCalendar, updateTaskStatus } from "@/lib/krishi.functions";
 
@@ -79,6 +80,25 @@ function Page() {
 
   const tasks = tasksQuery.data ?? [];
   const crops = [...new Set(tasks.map((task) => task.crop))];
+  const todayIso = today();
+  const tomorrowIso = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+
+  function dayLabel(date: string): string {
+    if (date === todayIso) return t("today");
+    if (date === tomorrowIso) return t("tomorrow");
+    return date;
+  }
+
+  /** Group one crop's tasks into day cards, keeping chronological order. */
+  function groupByDate(cropTasks: typeof tasks) {
+    const groups = new Map<string, typeof tasks>();
+    for (const task of cropTasks) {
+      const day = groups.get(task.task_date) ?? [];
+      day.push(task);
+      groups.set(task.task_date, day);
+    }
+    return [...groups.entries()];
+  }
 
   return (
     <AppShell title={t("calendar")} description={t("calendarDesc")}>
@@ -148,39 +168,70 @@ function Page() {
                     {t("delete")}
                   </Button>
                 </div>
-                <ul className="space-y-2">
-                  {tasks
-                    .filter((task) => task.crop === crop)
-                    .map((task) => (
-                      <li
-                        key={task.id}
-                        className="surface-card flex flex-wrap items-center gap-3 p-3 text-sm"
-                      >
-                        <span className="w-24 shrink-0 font-medium text-foreground">
-                          {task.task_date}
-                        </span>
-                        <span className="min-w-40 flex-1">
-                          <span className="font-medium text-foreground">{t(task.task)}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            {t(task.notes)}
-                          </span>
-                        </span>
-                        {task.status === "done" ? (
-                          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
-                            {t("done")}
-                          </span>
-                        ) : (
-                          <Button
-                            variant="outline"
-                            className="min-h-11"
-                            onClick={() => mark.mutate(task.id)}
-                          >
-                            {t("markDone")}
-                          </Button>
-                        )}
-                      </li>
-                    ))}
-                </ul>
+                <div className="space-y-4">
+                  {groupByDate(tasks.filter((task) => task.crop === crop)).map(
+                    ([date, dayTasks]) => (
+                      <div key={date}>
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="flex items-center gap-2 text-sm font-bold text-foreground">
+                            <span
+                              className={`rounded-full px-3 py-1 ${
+                                date === todayIso || date === tomorrowIso
+                                  ? "bg-secondary text-secondary-foreground"
+                                  : "bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              {dayLabel(date)}
+                            </span>
+                            {date !== todayIso && date !== tomorrowIso ? null : (
+                              <span className="text-xs font-medium text-muted-foreground">
+                                {date}
+                              </span>
+                            )}
+                          </h4>
+                          <ListenButton
+                            text={`${dayLabel(date)}: ${dayTasks
+                              .map((task) => t(task.task))
+                              .join(". ")}`}
+                          />
+                        </div>
+                        <ul className="space-y-2">
+                          {dayTasks.map((task) => (
+                            <li
+                              key={task.id}
+                              className="surface-card flex flex-wrap items-center gap-3 p-3 text-sm"
+                            >
+                              <span className="shrink-0 text-xl leading-none" aria-hidden="true">
+                                {taskEmoji(task.task)}
+                              </span>
+                              <span className="min-w-40 flex-1">
+                                <span className="font-semibold text-foreground">
+                                  {t(task.task)}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {t(task.notes)}
+                                </span>
+                              </span>
+                              {task.status === "done" ? (
+                                <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
+                                  ✅ {t("done")}
+                                </span>
+                              ) : (
+                                <Button
+                                  variant="outline"
+                                  className="min-h-11"
+                                  onClick={() => mark.mutate(task.id)}
+                                >
+                                  {t("markDone")}
+                                </Button>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ),
+                  )}
+                </div>
               </div>
             ))}
           </div>

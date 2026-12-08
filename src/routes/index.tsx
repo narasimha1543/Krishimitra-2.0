@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, FlaskConical, Mic, Repeat, Sprout, Sun } from "lucide-react";
+import { CalendarDays, FlaskConical, IndianRupee, Mic, Repeat, Sprout, Sun } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { TalkToKrishiMitra } from "@/components/accessibility/TalkToKrishiMitra";
@@ -35,6 +35,7 @@ function Index() {
     { to: "/disease", icon: Mic, title: t("disease"), body: t("diseaseDesc") },
     { to: "/calendar", icon: CalendarDays, title: t("calendar"), body: t("calendarDesc") },
     { to: "/weather", icon: Sun, title: t("weather"), body: t("weatherDesc") },
+    { to: "/market", icon: IndianRupee, title: t("market"), body: t("marketDesc") },
   ];
 
   return (

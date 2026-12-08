@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, FlaskConical, Mic, Repeat, Sun } from "lucide-react";
+import { CalendarDays, FlaskConical, IndianRupee, Mic, Repeat, Sun } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { StatTile } from "@/components/agri/Field";
 import { TalkToKrishiMitra } from "@/components/accessibility/TalkToKrishiMitra";
@@ -39,6 +39,7 @@ const TOOLS = [
   { to: "/disease", key: "disease", desc: "diseaseDesc", icon: Mic },
   { to: "/calendar", key: "calendar", desc: "calendarDesc", icon: CalendarDays },
   { to: "/weather", key: "weather", desc: "weatherDesc", icon: Sun },
+  { to: "/market", key: "market", desc: "marketDesc", icon: IndianRupee },
 ] as const;
 
 function Page() {

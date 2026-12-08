@@ -16,6 +16,7 @@ export function VoiceButton({
   onStop,
   label,
   stopLabel,
+  className = "",
 }: {
   supported: boolean;
   listening: boolean;
@@ -25,6 +26,8 @@ export function VoiceButton({
   label?: string;
   /** Override for the listening label (defaults to "Stop"). */
   stopLabel?: string;
+  /** Extra classes (e.g. full width for a large action tile). */
+  className?: string;
 }) {
   const { t } = useI18n();
 
@@ -39,7 +42,7 @@ export function VoiceButton({
 
   if (listening) {
     return (
-      <Button type="button" variant="destructive" size="lg" onClick={onStop}>
+      <Button type="button" variant="destructive" size="lg" onClick={onStop} className={className}>
         <Square aria-hidden="true" />
         {stopLabel ?? t("stop")}
       </Button>
@@ -47,7 +50,7 @@ export function VoiceButton({
   }
 
   return (
-    <Button type="button" size="lg" onClick={onStart}>
+    <Button type="button" size="lg" onClick={onStart} className={className}>
       <Mic aria-hidden="true" />
       {label ?? t("speakNow")}
     </Button>

@@ -28,6 +28,7 @@ import {
   type WeatherIcon,
 } from "@/lib/weather-codes";
 import type { LiveWeather } from "@/lib/weather-live.functions";
+import { alertEmoji } from "@/lib/agri/visuals";
 import { useI18n } from "@/lib/i18n";
 
 const ICONS: Record<WeatherIcon, typeof Sun> = {
@@ -164,8 +165,11 @@ export function WeatherPanel({
           {alerts.map((alert) => (
             <li
               key={alert.id}
-              className={`rounded-2xl border p-3 text-sm font-medium ${ALERT_TONES[alert.tone]}`}
+              className={`flex items-start gap-2 rounded-2xl border p-3 text-sm font-medium ${ALERT_TONES[alert.tone]}`}
             >
+              <span className="shrink-0 text-lg leading-none" aria-hidden="true">
+                {alertEmoji(alert.id)}
+              </span>
               {m(alert.message)}
             </li>
           ))}

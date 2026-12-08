@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
-import { Field, NativeSelect, StatTile, rupees } from "@/components/agri/Field";
+import { Field, StatTile, rupees } from "@/components/agri/Field";
 import { VisualSelect } from "@/components/agri/VisualSelect";
 import { ListenButton } from "@/components/accessibility/ListenButton";
 import { VoicePickButton } from "@/components/accessibility/VoicePickButton";
@@ -11,7 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import type { Msg } from "@/lib/agri/message";
-import { CROPS, SEASONS, SOIL_TYPES, WATER_LEVELS, cropOptionLabel } from "@/lib/agri/crops";
+import { CROPS, SEASONS, SOIL_TYPES, WATER_LEVELS, cropLabel } from "@/lib/agri/crops";
+import { optionEmoji } from "@/lib/agri/emoji";
+import { taskEmoji } from "@/lib/agri/visuals";
+import { generateCalendar } from "@/lib/agri/calendar";
 import {
   recommendRotation,
   type RotationResult,
@@ -133,29 +136,27 @@ function Page() {
         onSubmit={handleSubmit}
         className="surface-card grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3"
       >
-        <Field label={t("currentCrop")} htmlFor="currentCrop">
-          <div className="flex items-center gap-2">
-            <NativeSelect id="currentCrop" value={currentCrop} onChange={setCurrentCrop}>
-              {CROPS.map((crop) => (
-                <option key={crop.id} value={crop.id}>
-                  {cropOptionLabel(crop, language)}
-                </option>
-              ))}
-            </NativeSelect>
-            <VoicePickButton kind="crop" onPick={setCurrentCrop} label={t("currentCrop")} />
-          </div>
+        <Field label={t("currentCrop")}>
+          <VisualSelect
+            value={currentCrop}
+            onChange={setCurrentCrop}
+            ariaLabel={t("currentCrop")}
+            options={CROPS.map((crop) => ({ value: crop.id, label: cropLabel(crop, language) }))}
+            trailing={
+              <VoicePickButton kind="crop" onPick={setCurrentCrop} label={t("currentCrop")} />
+            }
+          />
         </Field>
-        <Field label={t("previousCrop")} htmlFor="previousCrop">
-          <div className="flex items-center gap-2">
-            <NativeSelect id="previousCrop" value={previousCrop} onChange={setPreviousCrop}>
-              {CROPS.map((crop) => (
-                <option key={crop.id} value={crop.id}>
-                  {cropOptionLabel(crop, language)}
-                </option>
-              ))}
-            </NativeSelect>
-            <VoicePickButton kind="crop" onPick={setPreviousCrop} label={t("previousCrop")} />
-          </div>
+        <Field label={t("previousCrop")}>
+          <VisualSelect
+            value={previousCrop}
+            onChange={setPreviousCrop}
+            ariaLabel={t("previousCrop")}
+            options={CROPS.map((crop) => ({ value: crop.id, label: cropLabel(crop, language) }))}
+            trailing={
+              <VoicePickButton kind="crop" onPick={setPreviousCrop} label={t("previousCrop")} />
+            }
+          />
         </Field>
         <Field label={t("soilType")}>
           <VisualSelect
@@ -214,12 +215,25 @@ function Page() {
       {result ? (
         <div className="mt-6 space-y-4">
           <div className="surface-card p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("recommendedCrop")}
+            <div className="flex items-center gap-4">
+              <span
+                className="gradient-field flex size-16 shrink-0 items-center justify-center rounded-2xl text-3xl"
+                aria-hidden="true"
+              >
+                {optionEmoji(result.top.cropId)}
+              </span>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("recommendedCrop")}
+                </p>
+                <h2 className="font-display text-2xl font-bold text-foreground">
+                  {result.top.cropName}
+                </h2>
+              </div>
+            </div>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              📈 {t("expectedBenefits")}
             </p>
-            <h2 className="font-display text-2xl font-bold text-foreground">
-              {result.top.cropName}
-            </h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <StatTile label={t("confidence")} value={`${result.top.match}%`} />
               <StatTile label={t("estimatedProfit")} value={rupees(result.top.estimatedProfit)} />
@@ -230,6 +244,26 @@ function Page() {
             </p>
             <Reasons title={t("why")} items={result.top.reasons} tone="good" />
             <Reasons title={t("watchOut")} items={result.top.warnings} tone="warn" />
+            {cultivationSteps(result.top.cropId).length > 0 ? (
+              <div className="mt-4">
+                <p className="text-sm font-semibold text-foreground">
+                  🌾 {t("cultivationGuidance")}
+                </p>
+                <ol className="mt-2 space-y-1.5 text-sm text-muted-foreground">
+                  {cultivationSteps(result.top.cropId).map((step) => (
+                    <li key={step.task} className="flex items-start gap-2">
+                      <span className="shrink-0" aria-hidden="true">
+                        {taskEmoji(step.task)}
+                      </span>
+                      <span>
+                        <span className="font-medium text-foreground">{t(step.task)}</span> —{" "}
+                        {t(step.notes)}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
             <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="secondary" onClick={handleSave} disabled={saving}>
                 {t("saveReport")}
@@ -270,6 +304,18 @@ function Page() {
       ) : null}
     </AppShell>
   );
+}
+
+/**
+ * First cultivation steps for the recommended crop, reusing the EXISTING
+ * calendar generator so the guidance matches the crop calendar exactly.
+ */
+function cultivationSteps(cropId: string) {
+  try {
+    return generateCalendar(cropId, new Date().toISOString().slice(0, 10)).slice(0, 4);
+  } catch {
+    return [];
+  }
 }
 
 function Reasons({ title, items, tone }: { title: string; items: Msg[]; tone: "good" | "warn" }) {

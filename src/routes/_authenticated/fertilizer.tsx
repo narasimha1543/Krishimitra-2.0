@@ -206,6 +206,26 @@ function Page() {
             <StatTile label={t("totalCost")} value={rupees(result.totalCost)} />
           </div>
 
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {result.lines.map((line) => (
+              <div key={line.key} className="surface-card p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  📦 {t("quantity")}
+                </p>
+                <p className="font-display text-xl font-bold text-foreground">
+                  {line.quantityKg} kg
+                </p>
+                <p className="text-sm font-medium text-foreground">
+                  {m(line.label.key, line.label.args)}
+                </p>
+                <p className="text-xs text-muted-foreground">{rupees(line.cost)}</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  🌱 {m(line.note.key, line.note.args)}
+                </p>
+              </div>
+            ))}
+          </div>
+
           <div className="surface-card overflow-x-auto p-5">
             <table className="w-full text-sm">
               <thead>
@@ -246,15 +266,19 @@ function Page() {
                   ].join(". ")}
                 />
               </div>
-              <ul className="mt-2 space-y-2 text-sm">
+              <ul className="mt-2 space-y-3 text-sm">
                 {result.schedule.map((step) => (
-                  <li key={step.when.key}>
-                    <span className="font-medium text-foreground">
-                      {m(step.when.key, step.when.args)}
+                  <li key={step.when.key} className="flex items-start gap-2">
+                    <span className="shrink-0" aria-hidden="true">
+                      📅
                     </span>
-                    <span className="text-muted-foreground">
-                      {" "}
-                      — {m(step.what.key, step.what.args)}
+                    <span>
+                      <span className="block font-medium text-foreground">
+                        {m(step.when.key, step.when.args)}
+                      </span>
+                      <span className="block text-muted-foreground">
+                        🌱 {m(step.what.key, step.what.args)}
+                      </span>
                     </span>
                   </li>
                 ))}

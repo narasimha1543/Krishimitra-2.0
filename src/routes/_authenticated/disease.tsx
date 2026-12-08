@@ -1,14 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Field, NativeSelect } from "@/components/agri/Field";
 import { VoiceButton } from "@/components/accessibility/VoiceButton";
 import { ListenButton } from "@/components/accessibility/ListenButton";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n";
 import { CROPS, cropOptionLabel } from "@/lib/agri/crops";
@@ -95,7 +94,9 @@ function Page() {
   const [circular, setCircular] = useState<Tri>("unknown");
   const [rained, setRained] = useState<Tri>("unknown");
   const [photoPath, setPhotoPath] = useState<string | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [result, setResult] = useState<DiseaseResult | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -121,6 +122,13 @@ function Page() {
 
   // Upload the selected photo to the farmer's own folder in the private
   // `disease-photos` bucket. Failure is non-fatal — diagnosis continues.
+  // Release preview object URLs when they are replaced or the page unmounts.
+  useEffect(() => {
+    return () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    };
+  }, [photoPreview]);
+
   async function handlePhoto(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -128,6 +136,7 @@ function Page() {
       toast.error(t("photoTooLarge"));
       return;
     }
+    setPhotoPreview(URL.createObjectURL(file));
     setPhotoUploading(true);
     try {
       const {
@@ -156,6 +165,8 @@ function Page() {
     setPhotoUploading(true);
     await supabase.storage.from("disease-photos").remove([photoPath]);
     setPhotoPath(null);
+    setPhotoPreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
     setPhotoUploading(false);
   }
 
@@ -217,19 +228,31 @@ function Page() {
     <AppShell title={t("disease")} description={t("diseaseDesc")}>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="surface-card space-y-4 p-5">
-          <div className="flex min-h-11 items-center gap-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-14 w-full"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={photoUploading}
+            >
+              <Camera aria-hidden="true" />
+              {t("takePhoto")}
+            </Button>
             <VoiceButton
               supported={voice.supported}
               listening={voice.listening}
               onStart={voice.start}
               onStop={voice.stop}
+              label={t("describeProblem")}
+              className="min-h-14 w-full"
             />
-            {voice.listening ? (
-              <span className="animate-pulse text-sm font-medium text-muted-foreground">
-                {t("listening")}
-              </span>
-            ) : null}
           </div>
+          {voice.listening ? (
+            <p className="animate-pulse text-sm font-medium text-muted-foreground">
+              {t("listening")}
+            </p>
+          ) : null}
 
           <Field label={t("orType")} htmlFor="symptoms">
             <Textarea
@@ -252,32 +275,37 @@ function Page() {
             </NativeSelect>
           </Field>
 
-          <Field label={t("photo")} htmlFor="photo">
-            {photoPath ? (
-              <div className="flex items-center gap-2">
-                <span className="flex items-center gap-1 rounded-md bg-secondary px-2.5 py-1.5 text-xs font-medium text-secondary-foreground">
-                  {t("photoAttached")}
-                  <button
-                    type="button"
-                    aria-label={t("delete")}
-                    onClick={() => void removePhoto()}
-                    disabled={photoUploading}
-                    className="ml-1 rounded-full p-0.5 hover:bg-secondary-foreground/10"
-                  >
-                    <X className="size-3.5" aria-hidden="true" />
-                  </button>
-                </span>
-              </div>
-            ) : (
-              <Input
-                id="photo"
-                type="file"
-                accept="image/*"
-                disabled={photoUploading}
-                onChange={(event) => void handlePhoto(event)}
+          <input
+            ref={fileInputRef}
+            id="photo"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            disabled={photoUploading}
+            onChange={(event) => void handlePhoto(event)}
+            className="sr-only"
+          />
+          {photoPreview ? (
+            <div className="relative w-fit">
+              <img
+                src={photoPreview}
+                alt={t("photoAttached")}
+                className="h-28 w-28 rounded-xl border border-border object-cover"
               />
-            )}
-          </Field>
+              <button
+                type="button"
+                aria-label={t("delete")}
+                onClick={() => void removePhoto()}
+                disabled={photoUploading}
+                className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-destructive-foreground"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {photoUploading ? t("loading") : t("photoAttached")}
+              </p>
+            </div>
+          ) : null}
         </div>
 
         <div className="surface-card space-y-4 p-5">
@@ -295,18 +323,41 @@ function Page() {
         <div className="mt-6 space-y-4">
           {result.top ? (
             <div className="surface-card p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("possibleDisease")}
-              </p>
-              <h2 className="font-display text-2xl font-bold text-foreground">
-                {localName(result.top)}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t("confidence")}: {result.top.confidence}%
-              </p>
+              <div className="flex items-start gap-4">
+                <span
+                  className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-secondary text-3xl"
+                  aria-hidden="true"
+                >
+                  🦠
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("possibleDisease")}
+                  </p>
+                  <h2 className="font-display text-2xl font-bold text-foreground">
+                    {localName(result.top)}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t("confidence")}: {result.top.confidence}%
+                  </p>
+                </div>
+              </div>
+              {photoPreview ? (
+                <img
+                  src={photoPreview}
+                  alt={t("photoAttached")}
+                  className="mt-3 h-24 w-24 rounded-xl border border-border object-cover"
+                />
+              ) : null}
+              {text.trim() ? (
+                <div className="mt-4">
+                  <p className="text-sm font-semibold text-foreground">⚠️ {t("symptoms")}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{text.trim()}</p>
+                </div>
+              ) : null}
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
-                  <p className="text-sm font-semibold text-foreground">{t("treatment")}</p>
+                  <p className="text-sm font-semibold text-foreground">💊 {t("treatment")}</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                     {result.top.treatments.map((item) => (
                       <li key={item}>{m(item)}</li>
@@ -314,7 +365,7 @@ function Page() {
                   </ul>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-foreground">{t("prevention")}</p>
+                  <p className="text-sm font-semibold text-foreground">🛡️ {t("prevention")}</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                     {result.top.prevention.map((item) => (
                       <li key={item}>{m(item)}</li>
@@ -322,6 +373,7 @@ function Page() {
                   </ul>
                 </div>
               </div>
+              <p className="mt-4 text-xs text-muted-foreground">{t("diagnosisDisclaimer")}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button variant="secondary" onClick={handleSave} disabled={saving}>
                   {t("saveReport")}
